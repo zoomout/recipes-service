@@ -6,6 +6,8 @@ REST service to manage recipes: create, get, update, delete and filter.
 
 - Java 21, Spring Boot 4 (Web MVC).
 - OpenAPI-first contract with code generation.
+- DB: H2 in-memory for local runs and tests. Prod DB is not implemented yet, Postgres is planned.
+- Flyway for schema changes. Migrations are in `src/main/resources/db/migration`.
 - Lombok to reduce boilerplate.
 
 ## Build and test
