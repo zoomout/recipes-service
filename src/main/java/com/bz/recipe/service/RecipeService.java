@@ -1,14 +1,23 @@
 package com.bz.recipe.service;
 
-import com.bz.recipe.core.dto.RecipeRequest;
-import com.bz.recipe.core.dto.RecipeResponse;
 import com.bz.recipe.repository.RecipeRepository;
+import com.bz.recipe.repository.entity.IngredientEmbeddable;
 import com.bz.recipe.repository.entity.RecipeEntity;
+import com.bz.recipe.service.domain.Recipe;
+import com.bz.recipe.service.domain.RecipeDetails;
+import com.bz.recipe.service.domain.RecipeFilter;
+import com.bz.recipe.service.domain.RecipeIngredient;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @RequiredArgsConstructor
@@ -16,41 +25,33 @@ import org.springframework.stereotype.Service;
 public class RecipeService {
 
     private final RecipeRepository recipeRepository;
+    private final RecipeEntityMapper entityMapper;
 
-    public RecipeResponse create(
-        RecipeRequest request
+    @Transactional
+    public Recipe create(
+        RecipeDetails details
     ) {
         var recipe = new RecipeEntity();
-        recipe.setName(request.getName());
-        recipe.setInstructions(request.getInstructions());
-        recipe.setServings(request.getServings());
+        applyDetails(recipe, details);
         var saved = recipeRepository.saveAndFlush(recipe);
         log.info("Recipe {} created", saved.getId());
-        return toResponse(saved);
+        return entityMapper.toDomain(saved);
     }
 
-    public RecipeResponse get(
+    @Transactional(readOnly = true)
+    public Recipe get(
         UUID id
     ) {
         var recipe = recipeRepository.findById(id).orElseThrow();
         log.info("Recipe {} read", id);
-        return toResponse(recipe);
+        return entityMapper.toDomain(recipe);
     }
 
-    // TODO impl
-    public List<RecipeResponse> getRecipes(
-        Boolean vegetarian,
-        Integer servings,
-        List<String> ingredients,
-        String instructionsContain
+    //TODO
+    public List<Recipe> getRecipes(
+        RecipeFilter filter
     ) {
-        log.info(
-            "Recipe search with vegetarian {}, servings {}, ingredients {}, instructions {}",
-            vegetarian,
-            servings,
-            ingredients,
-            instructionsContain
-        );
+        log.info("Recipe search with {}", filter);
         throw new UnsupportedOperationException("TODO");
     }
 
@@ -62,24 +63,39 @@ public class RecipeService {
         throw new UnsupportedOperationException("TODO");
     }
 
-    // TODO
-    public RecipeResponse update(
+    //TODO
+    public Recipe update(
         UUID id,
-        RecipeRequest request
+        RecipeDetails details
     ) {
         log.info("Recipe {} updated", id);
         throw new UnsupportedOperationException("TODO");
     }
 
-    private static RecipeResponse toResponse(
-        RecipeEntity recipe
+    private static void applyDetails(
+        RecipeEntity recipe,
+        RecipeDetails details
     ) {
-        return new RecipeResponse()
-            .id(recipe.getId())
-            .name(recipe.getName())
-            .instructions(recipe.getInstructions())
-            .servings(recipe.getServings())
-            .createdAt(recipe.getCreatedAt())
-            .updatedAt(recipe.getUpdatedAt());
+        recipe.setName(details.name());
+        recipe.setInstructions(details.instructions());
+        recipe.setServings(details.servings());
+        recipe.setIngredients(normalize(details.ingredients()));
+    }
+
+    private static List<IngredientEmbeddable> normalize(
+        List<RecipeIngredient> ingredients
+    ) {
+        var seenNames = new HashSet<String>();
+        var normalized = new ArrayList<IngredientEmbeddable>();
+        for (var ingredient : ingredients) {
+            var name = ingredient.name().trim().toLowerCase(Locale.ROOT);
+            if (!seenNames.add(name)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Duplicate ingredient: " + name);
+            }
+            normalized.add(
+                new IngredientEmbeddable(name, ingredient.vegetarian(), ingredient.quantity(), ingredient.unit())
+            );
+        }
+        return normalized;
     }
 }

@@ -14,7 +14,7 @@ class CreateRecipeIT extends BaseIntegrationTest {
 
     @Test
     void createRecipe_persistsRecipe() {
-        var body = recipeBody("Recipe A", 5, List.of(ingredient("ingredient-a", true)));
+        var body = recipeBody("Recipe A", 5, List.of(ingredient("  INGREDIENT-A  ", true)));
 
         RestAssured.given()
             .contentType(ContentType.JSON)
@@ -27,7 +27,30 @@ class CreateRecipeIT extends BaseIntegrationTest {
             .body("name", equalTo("Recipe A"))
             .body("instructions", equalTo("Step one. Step two."))
             .body("servings", equalTo(5))
+            .body("vegetarian", equalTo(true))
+            .body("ingredients.size()", equalTo(1))
+            .body("ingredients[0].name", equalTo("ingredient-a"))
+            .body("ingredients[0].vegetarian", equalTo(true))
+            .body("ingredients[0].quantity", equalTo(100))
+            .body("ingredients[0].unit", equalTo("g"))
             .body("createdAt", notNullValue())
             .body("updatedAt", notNullValue());
+    }
+
+    @Test
+    void createRecipe_withDuplicateIngredientName_returns400() {
+        var body = recipeBody(
+            "Recipe B",
+            2,
+            List.of(ingredient("ingredient-a", true), ingredient("  INGREDIENT-A  ", true))
+        );
+
+        RestAssured.given()
+            .contentType(ContentType.JSON)
+            .body(body)
+            .when()
+            .post("/api/v1/recipes")
+            .then()
+            .statusCode(400);
     }
 }

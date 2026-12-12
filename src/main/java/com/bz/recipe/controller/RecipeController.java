@@ -1,9 +1,11 @@
 package com.bz.recipe.controller;
 
+import com.bz.recipe.controller.mapper.RecipeDtoMapper;
 import com.bz.recipe.core.api.DefaultApi;
 import com.bz.recipe.core.dto.RecipeRequest;
 import com.bz.recipe.core.dto.RecipeResponse;
 import com.bz.recipe.service.RecipeService;
+import com.bz.recipe.service.domain.RecipeFilter;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -15,19 +17,21 @@ import org.springframework.web.bind.annotation.RestController;
 public class RecipeController implements DefaultApi {
 
     private final RecipeService recipeService;
+    private final RecipeDtoMapper mapper;
 
     @Override
     public ResponseEntity<RecipeResponse> createRecipe(
         RecipeRequest recipeRequest
     ) {
-        return ResponseEntity.ok(recipeService.create(recipeRequest));
+        var recipe = recipeService.create(mapper.toDomain(recipeRequest));
+        return ResponseEntity.ok(mapper.toResponse(recipe));
     }
 
     @Override
     public ResponseEntity<RecipeResponse> getRecipe(
         UUID id
     ) {
-        return ResponseEntity.ok(recipeService.get(id));
+        return ResponseEntity.ok(mapper.toResponse(recipeService.get(id)));
     }
 
     @Override
@@ -37,15 +41,17 @@ public class RecipeController implements DefaultApi {
         List<String> ingredients,
         String instructionsContain
     ) {
-        return ResponseEntity.ok(recipeService.getRecipes(vegetarian, servings, ingredients, instructionsContain));
+        var filter = new RecipeFilter(vegetarian, servings, ingredients, instructionsContain);
+        return ResponseEntity.ok(mapper.toResponses(recipeService.getRecipes(filter)));
     }
 
     @Override
     public ResponseEntity<RecipeResponse> updateRecipe(
         UUID id,
-        RecipeRequest recipeRequest
+        RecipeRequest request
     ) {
-        return ResponseEntity.ok(recipeService.update(id, recipeRequest));
+        var updated = recipeService.update(id, mapper.toDomain(request));
+        return ResponseEntity.ok(mapper.toResponse(updated));
     }
 
     @Override

@@ -9,7 +9,10 @@ REST service to manage recipes: create, get, update, delete and filter.
 - DB: H2 in-memory for local runs and tests. Prod DB is not implemented yet, Postgres is planned.
 - Flyway for schema changes. Migrations are in `src/main/resources/db/migration`.
 - Invariants are validated in the API spec, not with DB CHECK constraints.
+- Ingredient names are normalized in the service: trimmed and lowercased. The API accepts any case.
+- Ingredient is embedded table, not a separate entity, doesn't have ID
 - Lombok to reduce boilerplate.
+- MapStruct for DTO/Domain/Entity mappings
 
 ## Build and test
 

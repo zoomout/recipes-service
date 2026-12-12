@@ -8,5 +8,17 @@ CREATE TABLE recipe
     updated_at   TIMESTAMP WITH TIME ZONE NOT NULL
 );
 
+CREATE TABLE recipe_ingredient
+(
+    recipe_id  UUID         NOT NULL REFERENCES recipe (id) ON DELETE CASCADE,
+    ingredient VARCHAR(255) NOT NULL,
+    vegetarian BOOLEAN      NOT NULL,
+    quantity   INTEGER      NOT NULL,
+    unit       VARCHAR(8)   NOT NULL,
+    position   INTEGER      NOT NULL,
+    PRIMARY KEY (recipe_id, position),
+    CONSTRAINT uq_recipe_ingredient_name UNIQUE (recipe_id, ingredient)
+);
+
 CREATE INDEX idx_recipe_servings ON recipe (servings);
 CREATE INDEX idx_recipe_name ON recipe (name);

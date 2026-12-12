@@ -40,12 +40,12 @@ paths:
           schema:
             type: array
             items:
-              type: string
+              $ref: '#/components/schemas/AsciiName'
         - name: instructionsContain
           in: query
           required: false
           schema:
-            type: string
+            $ref: '#/components/schemas/AsciiText'
       responses:
         '200':
           description: Recipes
@@ -96,14 +96,30 @@ paths:
 
 components:
   schemas:
+    AsciiName:
+      type: string
+      description: >-
+        A name used for matching and deduplication. ASCII letters, digits, spaces and hyphens only.
+        No punctuation, so a name has one written form. Non-ASCII is rejected here and not lowercased
+        later, so trimming and lowercasing in the service give the same result in every locale.
+      pattern: '^[A-Za-z0-9 -]+$'
+
+    AsciiText:
+      type: string
+      description: >-
+        Free text. Printable ASCII, plus line breaks and tabs. Punctuation is allowed because the text
+        is read by a person, not matched. Non-ASCII is rejected to keep one encoding across the API,
+        the DB and the logs.
+      pattern: '^[ -~\n\r\t]+$'
+
     RecipeRequest:
       type: object
       required: [ name, instructions, servings, ingredients ]
       properties:
         name:
-          type: string
+          $ref: '#/components/schemas/AsciiText'
         instructions:
-          type: string
+          $ref: '#/components/schemas/AsciiText'
         servings:
           type: integer
           format: int32
@@ -118,8 +134,7 @@ components:
       required: [ name, vegetarian, quantity, unit ]
       properties:
         name:
-          type: string
-          pattern: '^[^A-Z]*$'
+          $ref: '#/components/schemas/AsciiName'
         vegetarian:
           type: boolean
         quantity:
