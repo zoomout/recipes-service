@@ -1,0 +1,155 @@
+openapi: 3.0.3
+info:
+  title: Recipe Service API
+  version: v1
+
+paths:
+  /api/v1/recipes:
+    post:
+      operationId: createRecipe
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeRequest'
+      responses:
+        '200':
+          description: Recipe created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecipeResponse'
+    get:
+      operationId: getRecipes
+      parameters:
+        - name: vegetarian
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: servings
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+        - name: ingredients
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+        - name: instructionsContain
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Recipes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RecipeResponse'
+
+  /api/v1/recipes/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: getRecipe
+      responses:
+        '200':
+          description: Recipe found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecipeResponse'
+    put:
+      operationId: updateRecipe
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeRequest'
+      responses:
+        '200':
+          description: Recipe updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecipeResponse'
+    delete:
+      operationId: deleteRecipe
+      responses:
+        '204':
+          description: Recipe deleted
+
+components:
+  schemas:
+    RecipeRequest:
+      type: object
+      required: [ name, instructions, servings, ingredients ]
+      properties:
+        name:
+          type: string
+        instructions:
+          type: string
+        servings:
+          type: integer
+          format: int32
+        ingredients:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ingredient'
+
+    Ingredient:
+      type: object
+      required: [ name, vegetarian, quantity, unit ]
+      properties:
+        name:
+          type: string
+        vegetarian:
+          type: boolean
+        quantity:
+          type: integer
+          format: int32
+        unit:
+          type: string
+          enum: [ tbsp, tbs, g, kg, ml, l, pc ]
+
+    RecipeResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        instructions:
+          type: string
+        vegetarian:
+          type: boolean
+          readOnly: true
+        servings:
+          type: integer
+          format: int32
+        ingredients:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ingredient'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
