@@ -107,6 +107,7 @@ components:
         servings:
           type: integer
           format: int32
+          minimum: 1
         ingredients:
           type: array
           items:
@@ -118,6 +119,7 @@ components:
       properties:
         name:
           type: string
+          pattern: '^[^A-Z]*$'
         vegetarian:
           type: boolean
         quantity:
