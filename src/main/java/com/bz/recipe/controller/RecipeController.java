@@ -2,6 +2,7 @@ package com.bz.recipe.controller;
 
 import com.bz.recipe.controller.mapper.RecipeDtoMapper;
 import com.bz.recipe.core.api.DefaultApi;
+import com.bz.recipe.core.dto.RecipePage;
 import com.bz.recipe.core.dto.RecipeRequest;
 import com.bz.recipe.core.dto.RecipeResponse;
 import com.bz.recipe.service.RecipeService;
@@ -9,6 +10,7 @@ import com.bz.recipe.service.domain.RecipeFilter;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -35,12 +37,13 @@ public class RecipeController implements DefaultApi {
     }
 
     @Override
-    public ResponseEntity<List<RecipeResponse>> getRecipes(
+    public ResponseEntity<RecipePage> getRecipes(
         Boolean vegetarian,
         Integer servings,
         List<String> excludeIngredients,
         List<String> includeIngredients,
-        String instructionsContain
+        String instructionsContain,
+        Pageable pageable
     ) {
         var filter = new RecipeFilter(
             vegetarian,
@@ -49,7 +52,7 @@ public class RecipeController implements DefaultApi {
             excludeIngredients,
             instructionsContain
         );
-        return ResponseEntity.ok(mapper.toResponses(recipeService.getRecipes(filter)));
+        return ResponseEntity.ok(mapper.toPage(recipeService.getRecipes(filter, pageable)));
     }
 
     @Override

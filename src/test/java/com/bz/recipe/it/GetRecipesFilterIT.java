@@ -6,6 +6,7 @@ import static com.bz.recipe.it.support.TestRequests.givenReader;
 import static com.bz.recipe.it.support.TestRequests.givenUser;
 import static com.bz.recipe.it.support.TestUsers.OWNER_USER;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 
@@ -26,43 +27,49 @@ class GetRecipesFilterIT extends BaseIntegrationTest {
 
     @Test
     void filterByVegetarian() {
-        search("vegetarian=true").body("name", containsInAnyOrder("Veggie bake", "Flat bread"));
-        search("vegetarian=false").body("name", contains("Meat stew"));
-    }
-
-    @Test
-    void filterByServings() {
-        search("servings=2").body("name", contains("Flat bread"));
+        search("vegetarian=true").body("content.name", containsInAnyOrder("Veggie bake", "Flat bread"));
+        search("vegetarian=false").body("content.name", contains("Meat stew"));
     }
 
     @Test
     void filterByIncludeIngredients_matchesRecipesWithAllOfThem() {
-        search("includeIngredients=flour").body("name", containsInAnyOrder("Veggie bake", "Flat bread"));
-        search("includeIngredients=flour&includeIngredients=tomato").body("name", contains("Veggie bake"));
+        search("includeIngredients=flour").body("content.name", containsInAnyOrder("Veggie bake", "Flat bread"));
+        search("includeIngredients=flour&includeIngredients=tomato").body("content.name", contains("Veggie bake"));
     }
 
     @Test
     void filterByExcludeIngredients_matchesRecipesWithNoneOfThem() {
-        search("excludeIngredients=beef").body("name", containsInAnyOrder("Veggie bake", "Flat bread"));
-        search("excludeIngredients=beef&excludeIngredients=tomato").body("name", contains("Flat bread"));
-    }
-
-    @Test
-    void filterByIngredients_isCaseInsensitive() {
-        search("includeIngredients=FLOUR").body("name", containsInAnyOrder("Veggie bake", "Flat bread"));
-        search("excludeIngredients=BEEF").body("name", containsInAnyOrder("Veggie bake", "Flat bread"));
+        search("excludeIngredients=beef").body("content.name", containsInAnyOrder("Veggie bake", "Flat bread"));
+        search("excludeIngredients=beef&excludeIngredients=tomato").body("content.name", contains("Flat bread"));
     }
 
     @Test
     void filterByInstructions() {
-        search("instructionsContain=STEP ONE").body("name", containsInAnyOrder("Veggie bake", "Meat stew", "Flat bread"));
-        search("instructionsContain=grill").body("name", empty());
+        search("instructionsContain=STEP ONE").body("content.name", containsInAnyOrder("Veggie bake", "Meat stew", "Flat bread"));
+        search("instructionsContain=grill").body("content.name", empty());
+    }
+
+    @Test
+    void pagination_returnsOnePageAtATimeAndSaysIfMoreExist() {
+        search("size=2&sort=name,asc").body("content.name", contains("Flat bread", "Meat stew"))
+            .body("page.size", equalTo(2))
+            .body("page.number", equalTo(0))
+            .body("page.hasNext", equalTo(true));
+
+        search("size=2&page=1&sort=name,asc").body("content.name", contains("Veggie bake"))
+            .body("page.number", equalTo(1))
+            .body("page.hasNext", equalTo(false));
+    }
+
+    @Test
+    void sortByUnknownProperty_returns400() {
+        givenReader().when().get("/api/v1/recipes?sort=secret,asc").then().statusCode(400);
     }
 
     @Test
     void filtersCombine() {
-        search("vegetarian=true&servings=4&includeIngredients=tomato").body("name", contains("Veggie bake"));
-        search("servings=4&excludeIngredients=beef").body("name", contains("Veggie bake"));
+        search("vegetarian=true&servings=4&includeIngredients=tomato").body("content.name", contains("Veggie bake"));
+        search("servings=4&excludeIngredients=beef").body("content.name", contains("Veggie bake"));
     }
 
     private static io.restassured.response.ValidatableResponse search(

@@ -19,6 +19,7 @@ REST service to manage recipes: create, get, update, delete and filter.
 - Idempotent delete
 - Filter query using JPA Specifications, search is case-insensitive, filter values are normalized and deduped
 - Batch fetch for one to many collection
+- Pagination for the get recipes filter API
 - Test isolation with SQL truncate in integration tests
 - A `local-dev` profile for manual testing: seeded in-memory DB and security turned off, so no identity provider
   and no token are needed. The profile acts as a single admin user and is meant for local runs only

@@ -3,6 +3,8 @@ package com.bz.recipe.repository;
 import com.bz.recipe.repository.entity.RecipeEntity;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -24,13 +26,14 @@ public interface RecipeRepository extends JpaRepository<RecipeEntity, UUID> {
                HAVING COUNT(i) = :includedCount))
           AND (:instructionsPattern IS NULL OR LOWER(r.instructions) LIKE :instructionsPattern ESCAPE '!')
         """)
-    List<RecipeEntity> search(
+    Slice<RecipeEntity> search(
         @Param("vegetarian") Boolean vegetarian,
         @Param("servings") Integer servings,
         @Param("excluded") List<String> excluded,
         @Param("excludedCount") long excludedCount,
         @Param("included") List<String> included,
         @Param("includedCount") long includedCount,
-        @Param("instructionsPattern") String instructionsPattern
+        @Param("instructionsPattern") String instructionsPattern,
+        Pageable pageable
     );
 }

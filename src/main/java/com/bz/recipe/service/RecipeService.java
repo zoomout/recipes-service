@@ -13,10 +13,14 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -53,22 +57,25 @@ public class RecipeService {
     }
 
     @Transactional(readOnly = true)
-    public List<Recipe> getRecipes(
-        RecipeFilter filter
+    public Slice<Recipe> getRecipes(
+        RecipeFilter filter,
+        Pageable pageable
     ) {
-        log.info("Recipe search with {}", filter);
+        validatePageable(pageable);
+        log.info("Recipe search with {} and {}", filter, pageable);
         var excluded = normalizeIngredientNames(filter.excludedIngredients());
         var included = normalizeIngredientNames(filter.includedIngredients());
-        var found = recipeRepository.search(
+        var slice = recipeRepository.search(
             filter.vegetarian(),
             filter.servings(),
             excluded,
             excluded.size(),
             included,
             included.size(),
-            instructionsPattern(filter.instructionsText())
+            instructionsPattern(filter.instructionsText()),
+            pageable
         );
-        return found.stream().map(entityMapper::toDomain).toList();
+        return slice.map(entityMapper::toDomain);
     }
 
     @Transactional
@@ -95,6 +102,19 @@ public class RecipeService {
         return entityMapper.toDomain(saved);
     }
 
+    private void validatePageable(
+        Pageable pageable
+    ) {
+        for (Sort.Order order : pageable.getSort()) {
+            if (!ALLOWED_SORT_PROPERTIES.contains(order.getProperty())) {
+                throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Cannot sort by %s, allowed properties are %s".formatted(order.getProperty(), ALLOWED_SORT_PROPERTIES)
+                );
+            }
+        }
+    }
+
     private RecipeEntity find(
         UUID id
     ) {
@@ -112,6 +132,9 @@ public class RecipeService {
             );
         }
     }
+
+    private static final Set<String> ALLOWED_SORT_PROPERTIES = Set
+        .of("id", "name", "servings", "createdAt", "updatedAt");
 
     /**
      * Trim, drop blanks, lowercase and deduplicate
