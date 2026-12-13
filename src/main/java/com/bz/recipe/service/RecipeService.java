@@ -7,7 +7,6 @@ import com.bz.recipe.service.domain.Recipe;
 import com.bz.recipe.service.domain.RecipeDetails;
 import com.bz.recipe.service.domain.RecipeFilter;
 import com.bz.recipe.service.domain.RecipeIngredient;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -42,7 +41,7 @@ public class RecipeService {
     public Recipe get(
         UUID id
     ) {
-        var recipe = recipeRepository.findById(id).orElseThrow();
+        var recipe = find(id);
         log.info("Recipe {} read", id);
         return entityMapper.toDomain(recipe);
     }
@@ -55,47 +54,74 @@ public class RecipeService {
         throw new UnsupportedOperationException("TODO");
     }
 
-    //TODO
+    @Transactional
     public void delete(
         UUID id
     ) {
-        log.info("Recipe {} deleted", id);
-        throw new UnsupportedOperationException("TODO");
+        recipeRepository.findById(id).ifPresent(recipe -> {
+            recipeRepository.delete(recipe);
+            log.info("Recipe {} deleted", id);
+        });
     }
 
-    //TODO
+    @Transactional
     public Recipe update(
         UUID id,
         RecipeDetails details
     ) {
+        var recipe = find(id);
+        applyDetails(recipe, details);
+        var saved = recipeRepository.saveAndFlush(recipe);
         log.info("Recipe {} updated", id);
-        throw new UnsupportedOperationException("TODO");
+        return entityMapper.toDomain(saved);
+    }
+
+    private RecipeEntity find(
+        UUID id
+    ) {
+        return recipeRepository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Recipe not found: " + id));
     }
 
     private static void applyDetails(
         RecipeEntity recipe,
         RecipeDetails details
     ) {
+        var ingredients = normalize(details.ingredients());
         recipe.setName(details.name());
         recipe.setInstructions(details.instructions());
         recipe.setServings(details.servings());
-        recipe.setIngredients(normalize(details.ingredients()));
+        recipe.getIngredients().clear();
+        recipe.getIngredients().addAll(ingredients);
     }
 
     private static List<IngredientEmbeddable> normalize(
         List<RecipeIngredient> ingredients
     ) {
-        var seenNames = new HashSet<String>();
-        var normalized = new ArrayList<IngredientEmbeddable>();
-        for (var ingredient : ingredients) {
-            var name = ingredient.name().trim().toLowerCase(Locale.ROOT);
-            if (!seenNames.add(name)) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Duplicate ingredient: " + name);
-            }
-            normalized.add(
-                new IngredientEmbeddable(name, ingredient.vegetarian(), ingredient.quantity(), ingredient.unit())
-            );
-        }
+        var normalized = ingredients.stream().map(RecipeService::normalize).toList();
+        requireUniqueNames(normalized);
         return normalized;
+    }
+
+    private static IngredientEmbeddable normalize(
+        RecipeIngredient ingredient
+    ) {
+        return new IngredientEmbeddable(
+            ingredient.name().trim().toLowerCase(Locale.ROOT),
+            ingredient.vegetarian(),
+            ingredient.quantity(),
+            ingredient.unit()
+        );
+    }
+
+    private static void requireUniqueNames(
+        List<IngredientEmbeddable> ingredients
+    ) {
+        var seenNames = new HashSet<String>();
+        for (var ingredient : ingredients) {
+            if (!seenNames.add(ingredient.name())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Duplicate ingredient: " + ingredient.name());
+            }
+        }
     }
 }

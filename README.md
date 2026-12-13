@@ -13,6 +13,12 @@ REST service to manage recipes: create, get, update, delete and filter.
 - Ingredient is embedded table, not a separate entity, doesn't have ID
 - Lombok to reduce boilerplate.
 - MapStruct for DTO/Domain/Entity mappings
+- Update replaces whole recipe, including ingredients
+- Idempotent delete
+
+## TODO: production readiness checklist
+
+- Concurrency control: optimistic locking on update, so parallel updates do not overwrite each other
 
 ## Build and test
 
