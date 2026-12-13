@@ -6,9 +6,9 @@ import static com.bz.recipe.it.support.TestRequests.givenReader;
 import static com.bz.recipe.it.support.TestRequests.givenUser;
 import static com.bz.recipe.it.support.TestUsers.OWNER_USER;
 import static org.hamcrest.Matchers.contains;
-import static org.hamcrest.Matchers.equalTo;
-import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.equalTo;
 
 import io.restassured.http.ContentType;
 import java.util.List;
@@ -45,7 +45,10 @@ class GetRecipesFilterIT extends BaseIntegrationTest {
 
     @Test
     void filterByInstructions() {
-        search("instructionsContain=STEP ONE").body("content.name", containsInAnyOrder("Veggie bake", "Meat stew", "Flat bread"));
+        search("instructionsContain=STEP ONE").body(
+            "content.name",
+            containsInAnyOrder("Veggie bake", "Meat stew", "Flat bread")
+        );
         search("instructionsContain=grill").body("content.name", empty());
     }
 

@@ -20,7 +20,9 @@ class GetRecipeIT extends BaseIntegrationTest {
     void getRecipe_returnsPersistedRecipe() {
         var id = givenUser(OWNER_USER)
             .contentType(ContentType.JSON)
-            .body(recipeBody("Recipe A", 3, List.of(ingredient("ingredient-a", true), ingredient("ingredient-b", true))))
+            .body(
+                recipeBody("Recipe A", 3, List.of(ingredient("ingredient-a", true), ingredient("ingredient-b", true)))
+            )
             .when()
             .post("/api/v1/recipes")
             .then()

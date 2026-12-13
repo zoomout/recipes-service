@@ -3,7 +3,6 @@ package com.bz.recipe.it;
 import static com.bz.recipe.it.support.RecipeBodies.ingredient;
 import static com.bz.recipe.it.support.RecipeBodies.recipeBody;
 import static com.bz.recipe.it.support.TestRequests.givenUser;
-import static com.bz.recipe.it.support.TestUsers.ANOTHER_USER;
 import static com.bz.recipe.it.support.TestUsers.OWNER_USER;
 
 import io.restassured.http.ContentType;

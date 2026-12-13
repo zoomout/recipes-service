@@ -28,6 +28,9 @@ REST service to manage recipes: create, get, update, delete and filter.
 
 - Concurrency control: optimistic locking on update, so parallel updates do not overwrite each other
 - Make sure the `local-dev` profile, which turns security off, can never be enabled outside local runs
+- Code style and static analysis in the build: Spotless and Checkstyle with a shared formatter, plus a pre-commit hook
+- Test coverage report (JaCoCo) with a minimum threshold, so coverage cannot drop unnoticed
+- Time ordered IDs (UUID v7) instead of random UUIDs, for better index locality on large tables
 
 ## Build and test
 

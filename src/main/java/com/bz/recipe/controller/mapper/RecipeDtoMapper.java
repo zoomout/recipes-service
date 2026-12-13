@@ -49,7 +49,7 @@ public interface RecipeDtoMapper {
     default Ingredient.UnitEnum toUnit(
         String unit
     ) {
-         return Ingredient.UnitEnum.fromValue(unit);
+        return Ingredient.UnitEnum.fromValue(unit);
     }
 
 }

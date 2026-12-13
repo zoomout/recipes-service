@@ -1,5 +1,9 @@
 package com.bz.recipe.service;
 
+import com.bz.recipe.core.exception.type.DuplicateIngredientException;
+import com.bz.recipe.core.exception.type.ForbiddenException;
+import com.bz.recipe.core.exception.type.InvalidSortPropertyException;
+import com.bz.recipe.core.exception.type.RecipeNotFoundException;
 import com.bz.recipe.core.security.CurrentUser;
 import com.bz.recipe.repository.RecipeRepository;
 import com.bz.recipe.repository.entity.IngredientEmbeddable;
@@ -21,10 +25,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.Sort;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @RequiredArgsConstructor
@@ -107,10 +109,7 @@ public class RecipeService {
     ) {
         for (Sort.Order order : pageable.getSort()) {
             if (!ALLOWED_SORT_PROPERTIES.contains(order.getProperty())) {
-                throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Cannot sort by %s, allowed properties are %s".formatted(order.getProperty(), ALLOWED_SORT_PROPERTIES)
-                );
+                throw new InvalidSortPropertyException(order.getProperty(), ALLOWED_SORT_PROPERTIES);
             }
         }
     }
@@ -118,18 +117,14 @@ public class RecipeService {
     private RecipeEntity find(
         UUID id
     ) {
-        return recipeRepository.findById(id)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Recipe not found: " + id));
+        return recipeRepository.findById(id).orElseThrow(() -> new RecipeNotFoundException(id));
     }
 
     private void requireOwnerOrAdmin(
         RecipeEntity recipe
     ) {
         if (!currentUser.isAdmin() && !recipe.getCreatedBy().equals(currentUser.id())) {
-            throw new ResponseStatusException(
-                HttpStatus.FORBIDDEN,
-                "Only admin and creator can modify recipe: " + recipe.getId()
-            );
+            throw new ForbiddenException("Only admin and creator can modify recipe: " + recipe.getId());
         }
     }
 
@@ -206,7 +201,7 @@ public class RecipeService {
         var seenNames = new HashSet<String>();
         for (var ingredient : ingredients) {
             if (!seenNames.add(ingredient.name())) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Duplicate ingredient: " + ingredient.name());
+                throw new DuplicateIngredientException(ingredient.name());
             }
         }
     }
