@@ -7,10 +7,13 @@ import com.bz.recipe.service.domain.Recipe;
 import com.bz.recipe.service.domain.RecipeDetails;
 import com.bz.recipe.service.domain.RecipeFilter;
 import com.bz.recipe.service.domain.RecipeIngredient;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -46,12 +49,23 @@ public class RecipeService {
         return entityMapper.toDomain(recipe);
     }
 
-    //TODO
+    @Transactional(readOnly = true)
     public List<Recipe> getRecipes(
         RecipeFilter filter
     ) {
         log.info("Recipe search with {}", filter);
-        throw new UnsupportedOperationException("TODO");
+        var excluded = normalizeIngredientNames(filter.excludedIngredients());
+        var included = normalizeIngredientNames(filter.includedIngredients());
+        var found = recipeRepository.search(
+            filter.vegetarian(),
+            filter.servings(),
+            excluded,
+            excluded.size(),
+            included,
+            included.size(),
+            instructionsPattern(filter.instructionsText())
+        );
+        return found.stream().map(entityMapper::toDomain).toList();
     }
 
     @Transactional
@@ -81,6 +95,39 @@ public class RecipeService {
     ) {
         return recipeRepository.findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Recipe not found: " + id));
+    }
+
+    /**
+     * Trim, drop blanks, lowercase and deduplicate
+     */
+    private static List<String> normalizeIngredientNames(
+        List<String> strings
+    ) {
+        return Optional.ofNullable(strings)
+            .orElse(Collections.emptyList())
+            .stream()
+            .map(String::trim)
+            .filter(Predicate.not(String::isEmpty))
+            .map(name -> name.toLowerCase(Locale.ROOT))
+            .distinct()
+            .toList();
+    }
+
+    /**
+     * Case-insensitive substring pattern. LIKE wildcards in the text match literally. Null when not set.
+     */
+    private static String instructionsPattern(
+        String text
+    ) {
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        var escaped = text.trim()
+            .toLowerCase(Locale.ROOT)
+            .replace("!", "!!")
+            .replace("%", "!%")
+            .replace("_", "!_");
+        return "%" + escaped + "%";
     }
 
     private static void applyDetails(

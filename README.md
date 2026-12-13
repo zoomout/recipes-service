@@ -15,6 +15,9 @@ REST service to manage recipes: create, get, update, delete and filter.
 - MapStruct for DTO/Domain/Entity mappings
 - Update replaces whole recipe, including ingredients
 - Idempotent delete
+- Filter query using JPA Specifications, search is case-insensitive, filter values are normalized and deduped
+- Batch fetch for one to many collection
+- Test isolation with SQL truncate in integration tests
 
 ## TODO: production readiness checklist
 

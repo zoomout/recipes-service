@@ -34,7 +34,14 @@ paths:
           schema:
             type: integer
             format: int32
-        - name: ingredients
+        - name: excludeIngredients
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/AsciiName'
+        - name: includeIngredients
           in: query
           required: false
           schema:

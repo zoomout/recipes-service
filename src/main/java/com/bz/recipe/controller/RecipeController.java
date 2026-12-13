@@ -38,10 +38,17 @@ public class RecipeController implements DefaultApi {
     public ResponseEntity<List<RecipeResponse>> getRecipes(
         Boolean vegetarian,
         Integer servings,
-        List<String> ingredients,
+        List<String> excludeIngredients,
+        List<String> includeIngredients,
         String instructionsContain
     ) {
-        var filter = new RecipeFilter(vegetarian, servings, ingredients, instructionsContain);
+        var filter = new RecipeFilter(
+            vegetarian,
+            servings,
+            includeIngredients,
+            excludeIngredients,
+            instructionsContain
+        );
         return ResponseEntity.ok(mapper.toResponses(recipeService.getRecipes(filter)));
     }
 
