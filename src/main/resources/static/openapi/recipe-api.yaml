@@ -3,6 +3,9 @@ info:
   title: Recipe Service API
   version: v1
 
+security:
+  - bearerAuth: [ ]
+
 paths:
   /api/v1/recipes:
     post:
@@ -102,6 +105,12 @@ paths:
           description: Recipe deleted
 
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
   schemas:
     AsciiName:
       type: string
@@ -171,6 +180,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Ingredient'
+        createdBy:
+          type: string
+          format: uuid
+          readOnly: true
         createdAt:
           type: string
           format: date-time

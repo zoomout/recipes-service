@@ -1,5 +1,6 @@
 package com.bz.recipe.service;
 
+import com.bz.recipe.core.security.CurrentUser;
 import com.bz.recipe.repository.RecipeRepository;
 import com.bz.recipe.repository.entity.IngredientEmbeddable;
 import com.bz.recipe.repository.entity.RecipeEntity;
@@ -28,6 +29,7 @@ public class RecipeService {
 
     private final RecipeRepository recipeRepository;
     private final RecipeEntityMapper entityMapper;
+    private final CurrentUser currentUser;
 
     @Transactional
     public Recipe create(
@@ -35,8 +37,9 @@ public class RecipeService {
     ) {
         var recipe = new RecipeEntity();
         applyDetails(recipe, details);
+        recipe.setCreatedBy(currentUser.id());
         var saved = recipeRepository.saveAndFlush(recipe);
-        log.info("Recipe {} created", saved.getId());
+        log.info("Recipe {} created by {}", saved.getId(), currentUser.id());
         return entityMapper.toDomain(saved);
     }
 
@@ -73,8 +76,9 @@ public class RecipeService {
         UUID id
     ) {
         recipeRepository.findById(id).ifPresent(recipe -> {
+            requireOwnerOrAdmin(recipe);
             recipeRepository.delete(recipe);
-            log.info("Recipe {} deleted", id);
+            log.info("Recipe {} deleted by {}", id, currentUser.id());
         });
     }
 
@@ -84,9 +88,10 @@ public class RecipeService {
         RecipeDetails details
     ) {
         var recipe = find(id);
+        requireOwnerOrAdmin(recipe);
         applyDetails(recipe, details);
         var saved = recipeRepository.saveAndFlush(recipe);
-        log.info("Recipe {} updated", id);
+        log.info("Recipe {} updated by {}", id, currentUser.id());
         return entityMapper.toDomain(saved);
     }
 
@@ -95,6 +100,17 @@ public class RecipeService {
     ) {
         return recipeRepository.findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Recipe not found: " + id));
+    }
+
+    private void requireOwnerOrAdmin(
+        RecipeEntity recipe
+    ) {
+        if (!currentUser.isAdmin() && !recipe.getCreatedBy().equals(currentUser.id())) {
+            throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "Only admin and creator can modify recipe: " + recipe.getId()
+            );
+        }
     }
 
     /**

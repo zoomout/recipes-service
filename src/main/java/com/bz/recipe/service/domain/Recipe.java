@@ -11,6 +11,7 @@ public record Recipe(
     boolean vegetarian,
     int servings,
     List<RecipeIngredient> ingredients,
+    UUID createdBy,
     Instant createdAt,
     Instant updatedAt
 ) {

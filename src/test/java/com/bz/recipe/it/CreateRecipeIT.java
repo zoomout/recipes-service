@@ -2,10 +2,11 @@ package com.bz.recipe.it;
 
 import static com.bz.recipe.it.support.RecipeBodies.ingredient;
 import static com.bz.recipe.it.support.RecipeBodies.recipeBody;
+import static com.bz.recipe.it.support.TestRequests.givenUser;
+import static com.bz.recipe.it.support.TestUsers.OWNER_USER;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
 
-import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -16,7 +17,7 @@ class CreateRecipeIT extends BaseIntegrationTest {
     void createRecipe_persistsRecipe() {
         var body = recipeBody("Recipe A", 5, List.of(ingredient("  INGREDIENT-A  ", true)));
 
-        RestAssured.given()
+        givenUser(OWNER_USER)
             .contentType(ContentType.JSON)
             .body(body)
             .when()
@@ -27,6 +28,7 @@ class CreateRecipeIT extends BaseIntegrationTest {
             .body("name", equalTo("Recipe A"))
             .body("instructions", equalTo("Step one. Step two."))
             .body("servings", equalTo(5))
+            .body("createdBy", equalTo(OWNER_USER))
             .body("vegetarian", equalTo(true))
             .body("ingredients.size()", equalTo(1))
             .body("ingredients[0].name", equalTo("ingredient-a"))
@@ -45,7 +47,7 @@ class CreateRecipeIT extends BaseIntegrationTest {
             List.of(ingredient("ingredient-a", true), ingredient("  INGREDIENT-A  ", true))
         );
 
-        RestAssured.given()
+        givenUser(OWNER_USER)
             .contentType(ContentType.JSON)
             .body(body)
             .when()

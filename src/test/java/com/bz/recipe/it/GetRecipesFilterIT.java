@@ -2,11 +2,13 @@ package com.bz.recipe.it;
 
 import static com.bz.recipe.it.support.RecipeBodies.ingredient;
 import static com.bz.recipe.it.support.RecipeBodies.recipeBody;
+import static com.bz.recipe.it.support.TestRequests.givenReader;
+import static com.bz.recipe.it.support.TestRequests.givenUser;
+import static com.bz.recipe.it.support.TestUsers.OWNER_USER;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 
-import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import java.util.List;
 import java.util.Map;
@@ -66,13 +68,13 @@ class GetRecipesFilterIT extends BaseIntegrationTest {
     private static io.restassured.response.ValidatableResponse search(
         String query
     ) {
-        return RestAssured.given().when().get("/api/v1/recipes?" + query).then().statusCode(200);
+        return givenReader().when().get("/api/v1/recipes?" + query).then().statusCode(200);
     }
 
     private static void create(
         Map<String, Object> body
     ) {
-        RestAssured.given()
+        givenUser(OWNER_USER)
             .contentType(ContentType.JSON)
             .body(body)
             .when()

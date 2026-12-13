@@ -40,6 +40,9 @@ public class RecipeEntity {
     @Column(nullable = false)
     private int servings;
 
+    @Column(name = "created_by", nullable = false, updatable = false)
+    private UUID createdBy;
+
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(name = "recipe_ingredient", joinColumns = @JoinColumn(name = "recipe_id"))
     @OrderColumn(name = "position")

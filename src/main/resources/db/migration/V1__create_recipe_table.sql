@@ -4,6 +4,7 @@ CREATE TABLE recipe
     name         VARCHAR(255)             NOT NULL,
     instructions VARCHAR(10000)           NOT NULL,
     servings     INTEGER                  NOT NULL,
+    created_by   UUID                     NOT NULL,
     created_at   TIMESTAMP WITH TIME ZONE NOT NULL,
     updated_at   TIMESTAMP WITH TIME ZONE NOT NULL
 );
