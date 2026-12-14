@@ -52,11 +52,20 @@ public final class TestIdentityProvider {
         String userId,
         String... roles
     ) {
+        return bearerTokenWith(issuer(), AUDIENCE, userId, roles);
+    }
+
+    public static String bearerTokenWith(
+        String issuer,
+        String audience,
+        String userId,
+        String... roles
+    ) {
         try {
             var claims = new JWTClaimsSet.Builder()
                 .subject(userId)
-                .issuer(issuer())
-                .audience(AUDIENCE)
+                .issuer(issuer)
+                .audience(audience)
                 .issueTime(Date.from(Instant.now()))
                 .expirationTime(Date.from(Instant.now().plusSeconds(3600)));
             if (roles.length > 0) {

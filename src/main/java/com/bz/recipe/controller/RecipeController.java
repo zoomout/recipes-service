@@ -1,7 +1,7 @@
 package com.bz.recipe.controller;
 
 import com.bz.recipe.controller.mapper.RecipeDtoMapper;
-import com.bz.recipe.core.api.DefaultApi;
+import com.bz.recipe.core.api.RecipesApi;
 import com.bz.recipe.core.dto.RecipePage;
 import com.bz.recipe.core.dto.RecipeRequest;
 import com.bz.recipe.core.dto.RecipeResponse;
@@ -13,10 +13,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.util.UriComponentsBuilder;
 
 @RestController
 @RequiredArgsConstructor
-public class RecipeController implements DefaultApi {
+public class RecipeController implements RecipesApi {
 
     private final RecipeService recipeService;
     private final RecipeDtoMapper mapper;
@@ -26,7 +27,8 @@ public class RecipeController implements DefaultApi {
         RecipeRequest recipeRequest
     ) {
         var recipe = recipeService.create(mapper.toDomain(recipeRequest));
-        return ResponseEntity.ok(mapper.toResponse(recipe));
+        var location = UriComponentsBuilder.fromPath(RecipesApi.PATH_GET_RECIPE).buildAndExpand(recipe.id()).toUri();
+        return ResponseEntity.created(location).body(mapper.toResponse(recipe));
     }
 
     @Override

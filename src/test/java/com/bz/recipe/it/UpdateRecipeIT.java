@@ -51,7 +51,7 @@ class UpdateRecipeIT extends BaseIntegrationTest {
             .when()
             .post("/api/v1/recipes")
             .then()
-            .statusCode(200)
+            .statusCode(201)
             .extract()
             .path("id");
     }

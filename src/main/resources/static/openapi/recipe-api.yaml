@@ -6,9 +6,13 @@ info:
 security:
   - bearerAuth: [ ]
 
+tags:
+  - name: recipes
+
 paths:
   /api/v1/recipes:
     post:
+      tags: [ recipes ]
       operationId: createRecipe
       requestBody:
         required: true
@@ -17,13 +21,23 @@ paths:
             schema:
               $ref: '#/components/schemas/RecipeRequest'
       responses:
-        '200':
+        '201':
           description: Recipe created
+          headers:
+            Location:
+              schema:
+                type: string
+                format: uri
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/RecipeResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
     get:
+      tags: [ recipes ]
       operationId: getRecipes
       x-spring-paginated: true
       parameters:
@@ -38,11 +52,13 @@ paths:
           schema:
             type: integer
             format: int32
+            minimum: 1
         - name: excludeIngredients
           in: query
           required: false
           schema:
             type: array
+            maxItems: 50
             items:
               $ref: '#/components/schemas/AsciiName'
         - name: includeIngredients
@@ -50,13 +66,14 @@ paths:
           required: false
           schema:
             type: array
+            maxItems: 50
             items:
               $ref: '#/components/schemas/AsciiName'
         - name: instructionsContain
           in: query
           required: false
           schema:
-            $ref: '#/components/schemas/AsciiText'
+            $ref: '#/components/schemas/AsciiLine'
         - name: page
           in: query
           required: false
@@ -88,6 +105,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RecipePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /api/v1/recipes/{id}:
     parameters:
@@ -98,6 +119,7 @@ paths:
           type: string
           format: uuid
     get:
+      tags: [ recipes ]
       operationId: getRecipe
       responses:
         '200':
@@ -106,7 +128,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RecipeResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
     put:
+      tags: [ recipes ]
       operationId: updateRecipe
       requestBody:
         required: true
@@ -121,11 +148,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RecipeResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
     delete:
+      tags: [ recipes ]
       operationId: deleteRecipe
       responses:
         '204':
-          description: Recipe deleted
+          description: Recipe deleted (or already absent)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
 components:
   securitySchemes:
@@ -133,6 +173,28 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+
+  responses:
+    Unauthorized:
+      description: Missing, expired or otherwise invalid bearer token
+    Forbidden:
+      description: Only the recipe's creator or an admin can update or delete it (RFC 7807)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    BadRequest:
+      description: Validation failed (RFC 7807)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    NotFound:
+      description: Recipe not found (RFC 7807)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
 
   schemas:
     AsciiName:
@@ -142,29 +204,44 @@ components:
         No punctuation, so a name has one written form. Non-ASCII is rejected here and not lowercased
         later, so trimming and lowercasing in the service give the same result in every locale.
       pattern: '^[A-Za-z0-9 -]+$'
+      minLength: 1
+      maxLength: 255
+
+    AsciiLine:
+      type: string
+      description: >-
+        Short free text on one line. Printable ASCII, so punctuation is allowed but line breaks are not.
+      pattern: '^[ -~]+$'
+      minLength: 1
+      maxLength: 255
 
     AsciiText:
       type: string
       description: >-
-        Free text. Printable ASCII, plus line breaks and tabs. Punctuation is allowed because the text
-        is read by a person, not matched. Non-ASCII is rejected to keep one encoding across the API,
+        Long free text. Printable ASCII, plus line breaks and tabs. Punctuation is allowed because the
+        text is read by a person, not matched. Non-ASCII is rejected to keep one encoding across the API,
         the DB and the logs.
       pattern: '^[ -~\n\r\t]+$'
+      minLength: 1
+      maxLength: 10000
 
     RecipeRequest:
       type: object
       required: [ name, instructions, servings, ingredients ]
       properties:
         name:
-          $ref: '#/components/schemas/AsciiText'
+          $ref: '#/components/schemas/AsciiLine'
         instructions:
           $ref: '#/components/schemas/AsciiText'
         servings:
           type: integer
           format: int32
           minimum: 1
+          maximum: 100
         ingredients:
           type: array
+          minItems: 1
+          maxItems: 100
           items:
             $ref: '#/components/schemas/Ingredient'
 
@@ -179,6 +256,8 @@ components:
         quantity:
           type: integer
           format: int32
+          minimum: 1
+          maximum: 1000000
         unit:
           type: string
           enum: [ tbsp, tbs, g, kg, ml, l, pc ]
@@ -238,3 +317,26 @@ components:
         updatedAt:
           type: string
           format: date-time
+
+    ProblemDetail:
+      type: object
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri
+        errors:
+          type: object
+          description: Per-field validation errors
+          additionalProperties:
+            type: string
+      additionalProperties: true

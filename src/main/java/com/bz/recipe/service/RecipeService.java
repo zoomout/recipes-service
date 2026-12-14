@@ -12,6 +12,7 @@ import com.bz.recipe.service.domain.Recipe;
 import com.bz.recipe.service.domain.RecipeDetails;
 import com.bz.recipe.service.domain.RecipeFilter;
 import com.bz.recipe.service.domain.RecipeIngredient;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -168,18 +169,16 @@ public class RecipeService {
         RecipeEntity recipe,
         RecipeDetails details
     ) {
-        var ingredients = normalize(details.ingredients());
         recipe.setName(details.name());
         recipe.setInstructions(details.instructions());
         recipe.setServings(details.servings());
-        recipe.getIngredients().clear();
-        recipe.getIngredients().addAll(ingredients);
+        recipe.setIngredients(normalize(details.ingredients()));
     }
 
     private static List<IngredientEmbeddable> normalize(
         List<RecipeIngredient> ingredients
     ) {
-        var normalized = ingredients.stream().map(RecipeService::normalize).toList();
+        var normalized = new ArrayList<>(ingredients.stream().map(RecipeService::normalize).toList());
         requireUniqueNames(normalized);
         return normalized;
     }
