@@ -15,6 +15,10 @@
     <properties>
         <java.version>21</java.version>
         <openapi-generator.version>7.24.0</openapi-generator.version>
+        <logback.version>1.6.8</logback.version>
+        <hibernate.version>7.4.18.Final</hibernate.version>
+        <tomcat.version>11.0.30</tomcat.version>
+        <h2.version>2.5.252</h2.version>
         <rest-assured.version>5.5.6</rest-assured.version>
         <groovy.version>4.0.27</groovy.version>
         <wiremock.version>3.13.1</wiremock.version>
@@ -38,6 +42,10 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.data</groupId>
@@ -64,7 +72,7 @@
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
-            <scope>test</scope>
+            <scope>runtime</scope>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -166,7 +174,6 @@
                         <configuration>
                             <inputSpec>${project.basedir}/src/main/resources/static/openapi/recipe-api.yaml</inputSpec>
                             <generatorName>spring</generatorName>
-                            <templateDirectory>${project.basedir}/config/openapi-templates</templateDirectory>
                             <apiPackage>com.bz.recipe.core.api</apiPackage>
                             <modelPackage>com.bz.recipe.core.dto</modelPackage>
                             <generateApiTests>false</generateApiTests>

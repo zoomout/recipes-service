@@ -2,35 +2,58 @@
 
 REST service to manage recipes: create, get, update, delete and filter.
 
+### Requirements clarifications
+
+Questions to ask a product owner (with assumptions made).
+
+- Are recipes private for a user or shared? Assumption: shared; everyone reads all, only creator or Admin Updates/Deletes.
+- "For 4 people" exactly 4 servings or at least 4? Assumption: exact match.
+- Ingredient matching by exact name, substring or synonyms? Assumption: exact match on the normalized name (trimmed, lowercased)
+- Several included ingredients means ALL or ANY? Assumption: ALL.
+- Instructions search: substring, fuzzy? Assumption: case-insensitive substring; real full text search can be done in Prod using Postgres/Elasticsearch.
+- Is ingredient duplication allowed? Assumption: no, reject with 400
+- Locale/Language? Assumption: ASCII symbols only
+- Is concurrency control in scope? Assumption: yes, for now simple last write wins. Locks are out of scope for now.
+- What are performance requirements (RPS, volume)? Assumptions: out of scope for test assignment.
+
 ### Tech decisions
 
-- Java 21, Spring Boot 4 (Web MVC, Security, JPA/Hibernate).
+- Java 21, Spring Boot 4 (Web MVC, Security, JPA/Hibernate, Actuator).
 - OpenAPI-first contract with code generation.
-- DB: H2 in-memory for local runs and tests. Prod DB is not implemented yet, Postgres is planned.
-- Flyway for schema changes. Migrations are in `src/main/resources/db/migration`.
-- Invariants are validated in the API spec, not with DB CHECK constraints.
-- Ingredient names are normalized in the service: trimmed and lowercased. The API accepts any case.
-- Ingredient is embedded table, not a separate entity, doesn't have ID
-- Lombok to reduce boilerplate.
-- MapStruct for DTO/Domain/Entity mappings
-- Authentication: OAuth2 resource server, JWT. User ID in `sub` claim, roles in `roles` claim.
-- Authorization: every authenticated user can read and filter all recipes. Admin and creator can update/delete.
-- Update replaces whole recipe, including ingredients
-- Idempotent delete
+- DB: H2 in-memory for tests. Postgres for prod (not implemented), it supports full text search and fuzzy search.
+- Flyway for schema evolution and data migration.
+- Ingredient is embedded table, not a separate entity, doesn't have ID and lifecycle on its own.
+- Lombok and MapStruct to reduce boilerplate.
+- Authentication: this service validates bearer JWTs (signature, issuer, audience via JWKS) issued by 
+  an external identity provider; it does not authenticate users itself. 
+  The validated token's `sub` claim is trusted as the user ID.
+- Authorization: roles claim mapped to Spring authorities. Spring Security's OAuth2 resource server module is used to 
+  validate the JWT (no OAuth2 grant flow is implemented by this service).
 - Filter query using JPA Specifications, search is case-insensitive, filter values are normalized and deduped
-- Batch fetch for one to many collection
-- Pagination for the get recipes filter API
-- Test isolation with SQL truncate in integration tests
-- A `local-dev` profile for manual testing: seeded in-memory DB and security turned off, so no identity provider
-  and no token are needed. The profile acts as a single admin user and is meant for local runs only
+- Pagination for the Get recipes filter API
+- Actuator runs on a separate management port, bound to localhost by default. The public port requires
+  authentication for all paths except the OpenAPI spec.
 
 ## TODO: production readiness checklist
 
-- Concurrency control: optimistic locking on update, so parallel updates do not overwrite each other
-- Make sure the `local-dev` profile, which turns security off, can never be enabled outside local runs
-- Code style and static analysis in the build: Spotless and Checkstyle with a shared formatter, plus a pre-commit hook
-- Test coverage report (JaCoCo) with a minimum threshold, so coverage cannot drop unnoticed
-- Time ordered IDs (UUID v7) instead of random UUIDs, for better index locality on large tables
+- Add WAF security / DDOS filter
+- Add API Gateway (routing, token validation, rate limits)
+- Protect gateway to service connection: private networking (VNet, Private Endpoint, NSG allow-list) 
+  plus caller authentication (mTLS client certificate, or an Entra ID token obtained via GW managed identity)
+- Add OAuth2 scopes for fine-grained permissions
+- Real database: e.g. PostgreSQL 
+- Full text search in Postgres (`tsvector` + GIN), or if bigger scale - Elasticsearch
+- Improve logging: add trace id, JSON format
+- Monitoring and alerting: metrics, dashboards, alerts
+- Add API versioning
+- Distributed tracing (e.g. OpenTelemetry)
+- Resiliency: rate limiter, retry, circuit breaker etc
+- CI/CD pipeline (build, test, Sonarqube, dependency security scanning, lint scan, deploy, etc)
+- Performance testing/Concurrency control: check query performance and indexes with realistic data volumes
+- Secrets management: DB credentials and keys from a secret store (e.g. KeyVault)
+- Automated dependency updates (e.g. Renovate)
+- Improve test coverage and measure via JaCoCo with a minimum threshold
+- Separate dev module for manual testing configs and beans
 
 ## Build and test
 
@@ -41,7 +64,7 @@ REST service to manage recipes: create, get, update, delete and filter.
 ### Build and test
 
 ```bash
-./mvnw verify
+./mvnw clean verify
 ```
 
 ### Run and test manually

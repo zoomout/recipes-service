@@ -38,7 +38,7 @@ public class RecipeService {
     private final RecipeEntityMapper entityMapper;
     private final CurrentUser currentUser;
 
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public Recipe create(
         RecipeDetails details
     ) {
@@ -55,7 +55,7 @@ public class RecipeService {
         UUID id
     ) {
         var recipe = find(id);
-        log.info("Recipe {} read", id);
+        log.debug("Recipe {} read", id);
         return entityMapper.toDomain(recipe);
     }
 
@@ -65,7 +65,7 @@ public class RecipeService {
         Pageable pageable
     ) {
         validatePageable(pageable);
-        log.info("Recipe search with {} and {}", filter, pageable);
+        log.debug("Recipe search with {} and {}", filter, pageable);
         var excluded = normalizeIngredientNames(filter.excludedIngredients());
         var included = normalizeIngredientNames(filter.includedIngredients());
         var slice = recipeRepository.search(
@@ -81,7 +81,7 @@ public class RecipeService {
         return slice.map(entityMapper::toDomain);
     }
 
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void delete(
         UUID id
     ) {
@@ -92,7 +92,7 @@ public class RecipeService {
         });
     }
 
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public Recipe update(
         UUID id,
         RecipeDetails details
@@ -169,8 +169,8 @@ public class RecipeService {
         RecipeEntity recipe,
         RecipeDetails details
     ) {
-        recipe.setName(details.name());
-        recipe.setInstructions(details.instructions());
+        recipe.setName(details.name().trim());
+        recipe.setInstructions(details.instructions().trim());
         recipe.setServings(details.servings());
         recipe.setIngredients(normalize(details.ingredients()));
     }

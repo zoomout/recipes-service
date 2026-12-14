@@ -77,6 +77,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail handleConstraintViolation(
         ConstraintViolationException ex
     ) {
+        log.debug("Request validation failed: {}", ex.getMessage());
         var problem = validationProblem("Request validation failed");
         var errors = ex.getConstraintViolations()
             .stream()

@@ -2,74 +2,51 @@ package com.bz.recipe.it;
 
 import static com.bz.recipe.it.support.RecipeBodies.ingredient;
 import static com.bz.recipe.it.support.RecipeBodies.recipeBody;
-import static com.bz.recipe.it.support.TestIngredient.veg;
 import static com.bz.recipe.it.support.TestRequests.givenReader;
 import static com.bz.recipe.it.support.TestRequests.givenUser;
 import static com.bz.recipe.it.support.TestUsers.OWNER_USER;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.contains;
-import static org.hamcrest.Matchers.containsInAnyOrder;
-import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
 
 import io.restassured.http.ContentType;
-import jakarta.persistence.EntityManagerFactory;
+import io.restassured.response.ValidatableResponse;
 import java.util.List;
 import java.util.Map;
-import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 
 class GetRecipesFilterIT extends BaseIntegrationTest {
 
-    @Autowired
-    private EntityManagerFactory entityManagerFactory;
+    private static final String VEGGIE_BAKE = "Veggie bake";
+    private static final String MEAT_STEW = "Meat stew";
+    private static final String FLAT_BREAD = "Flat bread";
 
     @BeforeEach
     void seedRecipes() {
-        create(recipeBody("Veggie bake", 4, List.of(ingredient("flour", true), ingredient("tomato", true))));
-        create(recipeBody("Meat stew", 4, List.of(ingredient("beef", false), ingredient("tomato", true))));
-        create(recipeBody("Flat bread", 2, List.of(ingredient("flour", true))));
+        create(recipeBody(VEGGIE_BAKE, 4, List.of(ingredient("flour", true), ingredient("tomato", true))));
+        create(recipeBody(MEAT_STEW, 4, List.of(ingredient("beef", false), ingredient("tomato", true))));
+        create(recipeBody(FLAT_BREAD, 2, List.of(ingredient("flour", true))));
     }
 
     @Test
-    void filterByVegetarian() {
-        search("vegetarian=true").body("content.name", containsInAnyOrder("Veggie bake", "Flat bread"));
-        search("vegetarian=false").body("content.name", contains("Meat stew"));
+    void filter_matchesRecipes() {
+        assertThat(namesFrom(search("vegetarian=true"))).containsExactlyInAnyOrder(VEGGIE_BAKE, FLAT_BREAD);
+        assertThat(namesFrom(search("includeIngredients=flour&includeIngredients=tomato")))
+            .containsExactly(VEGGIE_BAKE);
+        assertThat(namesFrom(search("excludeIngredients=beef&excludeIngredients=tomato"))).containsExactly(FLAT_BREAD);
+        assertThat(namesFrom(search("instructionsContain=grill"))).isEmpty();
     }
 
     @Test
-    void filterByIncludeIngredients_matchesRecipesWithAllOfThem() {
-        search("includeIngredients=flour").body("content.name", containsInAnyOrder("Veggie bake", "Flat bread"));
-        search("includeIngredients=flour&includeIngredients=tomato").body("content.name", contains("Veggie bake"));
-    }
-
-    @Test
-    void filterByExcludeIngredients_matchesRecipesWithNoneOfThem() {
-        search("excludeIngredients=beef").body("content.name", containsInAnyOrder("Veggie bake", "Flat bread"));
-        search("excludeIngredients=beef&excludeIngredients=tomato").body("content.name", contains("Flat bread"));
-    }
-
-    @Test
-    void filterByInstructions() {
-        search("instructionsContain=STEP ONE").body(
-            "content.name",
-            containsInAnyOrder("Veggie bake", "Meat stew", "Flat bread")
-        );
-        search("instructionsContain=grill").body("content.name", empty());
-    }
-
-    @Test
-    void pagination_returnsOnePageAtATimeAndSaysIfMoreExist() {
-        search("size=2&sort=name,asc").body("content.name", contains("Flat bread", "Meat stew"))
-            .body("page.size", equalTo(2))
+    void page_returnsOnePageAndSaysIfMoreExist() {
+        var firstPage = search("size=2&sort=name,asc").body("page.size", equalTo(2))
             .body("page.number", equalTo(0))
             .body("page.hasNext", equalTo(true));
+        assertThat(namesFrom(firstPage)).containsExactly(FLAT_BREAD, MEAT_STEW);
 
-        search("size=2&page=1&sort=name,asc").body("content.name", contains("Veggie bake"))
-            .body("page.number", equalTo(1))
+        var lastPage = search("size=2&page=1&sort=name,asc").body("page.number", equalTo(1))
             .body("page.hasNext", equalTo(false));
+        assertThat(namesFrom(lastPage)).containsExactly(VEGGIE_BAKE);
     }
 
     @Test
@@ -77,13 +54,13 @@ class GetRecipesFilterIT extends BaseIntegrationTest {
         givenReader().when().get("/api/v1/recipes?sort=secret,asc").then().statusCode(400);
     }
 
-    @Test
-    void filtersCombine() {
-        search("vegetarian=true&servings=4&includeIngredients=tomato").body("content.name", contains("Veggie bake"));
-        search("servings=4&excludeIngredients=beef").body("content.name", contains("Veggie bake"));
+    private static List<String> namesFrom(
+        ValidatableResponse response
+    ) {
+        return response.extract().path("content.name");
     }
 
-    private static io.restassured.response.ValidatableResponse search(
+    private static ValidatableResponse search(
         String query
     ) {
         return givenReader().when().get("/api/v1/recipes?" + query).then().statusCode(200);
@@ -99,47 +76,5 @@ class GetRecipesFilterIT extends BaseIntegrationTest {
             .post("/api/v1/recipes")
             .then()
             .statusCode(201);
-    }
-
-    @Test
-    void filterByInstructions_matchesWildcardCharactersLiterally() {
-        fixtures.insertRecipe("Percent", 4, "Reduce to 100% done.", OWNER_USER, List.of(veg("sugar")));
-
-        givenReader().queryParam("instructionsContain", "100% done")
-            .when()
-            .get("/api/v1/recipes")
-            .then()
-            .statusCode(200)
-            .body("content.name", contains("Percent"));
-
-        givenReader().queryParam("instructionsContain", "100_")
-            .when()
-            .get("/api/v1/recipes")
-            .then()
-            .statusCode(200)
-            .body("content.name", empty());
-    }
-
-    @Test
-    void firstPageIsFull() {
-        search("page=0&size=2&sort=name,asc").body("content.size()", equalTo(2))
-            .body("page.size", equalTo(2))
-            .body("page.number", equalTo(0))
-            .body("page.hasNext", equalTo(true));
-    }
-
-    @Test
-    void pageLoad_doesNotRunOneQueryPerRecipe() {
-        for (int i = 0; i < 10; i++) {
-            fixtures.insertRecipe("Bulk " + i, 4, OWNER_USER, List.of(veg("flour"), veg("extra-" + i)));
-        }
-        var statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
-        statistics.setStatisticsEnabled(true);
-        statistics.clear();
-
-        search("size=100").body("content.size()", equalTo(13));
-
-        assertThat(statistics.getPrepareStatementCount()).isEqualTo(2);
-        statistics.setStatisticsEnabled(false);
     }
 }

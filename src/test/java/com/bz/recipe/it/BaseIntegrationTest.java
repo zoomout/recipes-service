@@ -35,6 +35,7 @@ public abstract class BaseIntegrationTest {
         registry.add("spring.security.oauth2.resourceserver.jwt.jwk-set-uri", TestIdentityProvider::jwkSetUri);
         registry.add("spring.security.oauth2.resourceserver.jwt.issuer-uri", TestIdentityProvider::issuer);
         registry.add("spring.security.oauth2.resourceserver.jwt.audiences", TestIdentityProvider::audience);
+        registry.add("management.server.port", () -> "0");
         registry.add("spring.datasource.url", () -> "jdbc:h2:mem:recipes;DB_CLOSE_DELAY=-1");
         registry.add("spring.datasource.username", () -> "sa");
         registry.add("spring.datasource.password", () -> "");

@@ -25,7 +25,7 @@ public class SecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(
                 requests -> requests
-                    .requestMatchers("/actuator/health", "/openapi/**")
+                    .requestMatchers("/openapi/**")
                     .permitAll()
                     .anyRequest()
                     .authenticated()

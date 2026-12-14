@@ -53,4 +53,5 @@ class GetRecipeIT extends BaseIntegrationTest {
     void getRecipe_withoutToken_returns401() {
         RestAssured.given().when().get("/api/v1/recipes/" + UUID.randomUUID()).then().statusCode(401);
     }
+
 }

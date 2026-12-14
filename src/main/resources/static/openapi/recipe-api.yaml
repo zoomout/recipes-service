@@ -203,7 +203,9 @@ components:
         A name used for matching and deduplication. ASCII letters, digits, spaces and hyphens only.
         No punctuation, so a name has one written form. Non-ASCII is rejected here and not lowercased
         later, so trimming and lowercasing in the service give the same result in every locale.
-      pattern: '^[A-Za-z0-9 -]+$'
+        At least one letter or digit is required, so a name is never empty after trimming.
+      pattern: '^(?=.*[A-Za-z0-9])[A-Za-z0-9 -]+$'
+      x-pattern-message: must contain a letter or digit and use only ASCII letters, digits, spaces and hyphens
       minLength: 1
       maxLength: 255
 
@@ -211,7 +213,9 @@ components:
       type: string
       description: >-
         Short free text on one line. Printable ASCII, so punctuation is allowed but line breaks are not.
-      pattern: '^[ -~]+$'
+        At least one non-space character is required.
+      pattern: '^(?=.*[!-~])[ -~]+$'
+      x-pattern-message: must contain a non-space character and use printable ASCII without line breaks
       minLength: 1
       maxLength: 255
 
@@ -220,8 +224,9 @@ components:
       description: >-
         Long free text. Printable ASCII, plus line breaks and tabs. Punctuation is allowed because the
         text is read by a person, not matched. Non-ASCII is rejected to keep one encoding across the API,
-        the DB and the logs.
-      pattern: '^[ -~\n\r\t]+$'
+        the DB and the logs. At least one non-space character is required.
+      pattern: '^(?=[\s\S]*[!-~])[ -~\n\r\t]+$'
+      x-pattern-message: must contain a non-space character and use printable ASCII, line breaks or tabs
       minLength: 1
       maxLength: 10000
 

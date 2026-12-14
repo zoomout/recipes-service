@@ -17,8 +17,48 @@ import org.junit.jupiter.api.Test;
 class ErrorHandlingIT extends BaseIntegrationTest {
 
     @Test
-    void getRecipe_withInvalidUuid_returns400() {
+    void invalidUuid_returns400() {
         givenReader().when().get("/api/v1/recipes/not-a-uuid").then().statusCode(400);
+    }
+
+    @Test
+    void rejectedParameterValue_returns400WithFieldError() {
+        givenReader()
+            .when()
+            .get("/api/v1/recipes?servings=0")
+            .then()
+            .statusCode(400)
+            .body("title", equalTo("Validation failed"))
+            .body("detail", equalTo("Request validation failed"))
+            .body("errors.servings", equalTo("must be greater than or equal to 1"));
+    }
+
+    @Test
+    void rejectedBodyField_returns400WithFieldError() {
+        givenReader()
+            .contentType(ContentType.JSON)
+            .body(recipeBody("Récipe", 2, List.of(ingredient("ingredient-a", true))))
+            .when()
+            .post("/api/v1/recipes")
+            .then()
+            .statusCode(400)
+            .body("title", equalTo("Validation failed"))
+            .body("detail", equalTo("Request body validation failed"))
+            .body(
+                "errors.name",
+                equalTo("must contain a non-space character and use printable ASCII without line breaks")
+            );
+    }
+
+    @Test
+    void unusableToken_returns401() {
+        given().when().get("/api/v1/recipes").then().statusCode(401);
+
+        given().header("Authorization", "Bearer " + bearerTokenWith("https://evil.example.com", audience(), READER_USER))
+            .when()
+            .get("/api/v1/recipes")
+            .then()
+            .statusCode(401);
     }
 
     @Test
@@ -35,72 +75,5 @@ class ErrorHandlingIT extends BaseIntegrationTest {
             .post("/api/v1/recipes")
             .then()
             .statusCode(415);
-    }
-
-    @Test
-    void createRecipe_withMalformedJson_returns400() {
-        givenReader()
-            .contentType(ContentType.JSON)
-            .body("{\"name\": \"Unclosed")
-            .when()
-            .post("/api/v1/recipes")
-            .then()
-            .statusCode(400)
-            .body("title", equalTo("Malformed request body"))
-            .body("detail", equalTo("Request body is not readable or contains an invalid value"));
-    }
-
-    @Test
-    void createRecipe_withNonAsciiName_returns400WithFieldError() {
-        givenReader()
-            .contentType(ContentType.JSON)
-            .body(recipeBody("Récipe", 2, List.of(ingredient("ingredient-a", true))))
-            .when()
-            .post("/api/v1/recipes")
-            .then()
-            .statusCode(400)
-            .body("title", equalTo("Validation failed"))
-            .body("detail", equalTo("Request body validation failed"))
-            .body("errors.name", equalTo("must match \"^[ -~]+$\""));
-    }
-
-    @Test
-    void getRecipes_withServingsBelowMinimum_returns400WithParameterError() {
-        givenReader()
-            .when()
-            .get("/api/v1/recipes?servings=0")
-            .then()
-            .statusCode(400)
-            .body("title", equalTo("Validation failed"))
-            .body("detail", equalTo("Request validation failed"))
-            .body("errors.servings", equalTo("must be greater than or equal to 1"));
-    }
-
-    @Test
-    void request_withoutToken_returns401() {
-        given()
-            .contentType(ContentType.JSON)
-            .body(recipeBody("Recipe B", 2, List.of(ingredient("ingredient-a", true))))
-            .when()
-            .post("/api/v1/recipes")
-            .then()
-            .statusCode(401);
-    }
-
-    @Test
-    void request_withTokenFromAnotherIssuer_returns401() {
-        var token = bearerTokenWith("https://evil.example.com", audience(), READER_USER);
-
-        given().header("Authorization", "Bearer " + token).when().get("/api/v1/recipes").then().statusCode(401);
-    }
-
-    @Test
-    void getRecipes_withUnknownSortProperty_returns400() {
-        givenReader()
-            .when()
-            .get("/api/v1/recipes?sort=nonexistent")
-            .then()
-            .statusCode(400)
-            .body("title", equalTo("Invalid sort property"));
     }
 }

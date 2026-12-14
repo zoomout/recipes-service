@@ -23,3 +23,6 @@ CREATE TABLE recipe_ingredient
 
 CREATE INDEX idx_recipe_servings ON recipe (servings);
 CREATE INDEX idx_recipe_name ON recipe (name);
+CREATE INDEX idx_recipe_created_at ON recipe (created_at);
+CREATE INDEX idx_recipe_updated_at ON recipe (updated_at);
+CREATE INDEX idx_recipe_ingredient_lookup ON recipe_ingredient (ingredient, recipe_id);

@@ -18,10 +18,6 @@ public final class TestRequests {
         return authenticatedAs(TestIdentityProvider.bearerToken(userId));
     }
 
-    public static RequestSpecification givenAdmin() {
-        return authenticatedAs(TestIdentityProvider.bearerToken(TestUsers.ADMIN_USER, "ADMIN"));
-    }
-
     private static RequestSpecification authenticatedAs(
         String token
     ) {
